@@ -1,42 +1,48 @@
-import express from "express";
 import dotenv from "dotenv";
-import connectDb from "./database/db.js"
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.join(__dirname, ".env") });
+
+import express from "express";
+import connectDb from "./database/db.js";
 import Razorpay from "razorpay";
 import cors from "cors";
-import dns from 'node:dns';
-dns.setServers(['8.8.8.8', '8.8.4.4']);
+import dns from "node:dns";
 
-dotenv.config();
+import userRoute from "./routes/userRoutes.js";
+import adminRoute from "./routes/adminRoutes.js";
+import courseRoute from "./routes/courseRoute.js";
 
-export const instance = new Razorpay({
-  key_id: process.env.Razorpay_Key,
-  key_secret: process.env.Razorpay_Secret,
-});
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
-let app = express()
+export const instance =
+  process.env.Razorpay_Key && process.env.Razorpay_Secret
+    ? new Razorpay({
+        key_id: process.env.Razorpay_Key,
+        key_secret: process.env.Razorpay_Secret,
+      })
+    : null;
+
+const app = express();
+const port = process.env.PORT || 5000;
 
 app.use(express.json());
 app.use(cors());
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-const port =process.env.PORT ||3000;
+app.get("/", (req, res) => {
+  res.send("Hello");
+});
 
-app.get('/',(req,res)=>{
-  res.send("Hello")
-})
+app.use("/api", userRoute);
+app.use("/api", adminRoute);
+app.use("/api", courseRoute);
 
-app.use("/uploads",express.static("uploads"))
-
-
-import userRoute from "./routes/userRoutes.js"
-import adminRoute from "./routes/adminRoutes.js"
-import courseRoute from "./routes/courseRoute.js"
-app.use('/api',userRoute)
-app.use('/api',adminRoute)
-app.use('/api',courseRoute)
-
-
-app.listen(port, ()=>{
-    console.log(`server is running ${port}`)
-  connectDb()
-}
-)
+app.listen(port, () => {
+  console.log(`server is running ${port}`);
+  connectDb();
+});

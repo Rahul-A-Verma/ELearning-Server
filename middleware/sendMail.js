@@ -2,7 +2,7 @@ import { createTransport } from "nodemailer";
 
 const sendMail = async (email, subject, data) => {
   if (!process.env.Gmail || !process.env.Password) {
-    throw new Error("Gmail SMTP credentials are not configured");
+    throw new Error("Gmail SMTP credentials are not configured in .env");
   }
 
   const transport = createTransport({
@@ -10,9 +10,9 @@ const sendMail = async (email, subject, data) => {
     port: 587,
     secure: false,
     requireTLS: true,
-    connectionTimeout: 4000,
-    greetingTimeout: 4000,
-    socketTimeout: 5000,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
     auth: {
       user: process.env.Gmail,
       pass: process.env.Password,

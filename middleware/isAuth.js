@@ -11,10 +11,7 @@ export const isAuth = async (req, res, next) => {
       });
     }
 
-    // Verify token
     const decodedData = jwt.verify(token, process.env.Jwt_Secret);
-
-    // Fetch user and attach to request, excluding password for security
     req.user = await User.findById(decodedData._id).select("-password");
 
     if (!req.user) {
@@ -23,7 +20,6 @@ export const isAuth = async (req, res, next) => {
 
     next();
   } catch (error) {
-    // Standard 401 for expired or invalid tokens
     return res.status(401).json({
       message: "Session expired or invalid. Please login again.",
     });
@@ -32,7 +28,6 @@ export const isAuth = async (req, res, next) => {
 
 export const isAdmin = (req, res, next) => {
   try {
-    // We assume isAuth has already run, so req.user exists
     if (req.user.role !== "admin") {
       return res.status(403).json({
         message: "Access Denied: Admin privileges required",

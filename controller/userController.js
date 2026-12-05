@@ -7,14 +7,15 @@ import trycatch from "../middleware/trycatch.js";
 export const registerUSer = async (req, res) => {
   try {
     const { userName, email, password } = req.body;
+    const cleanEmail = email?.toLowerCase().trim();
 
-    if (!userName || !email || !password) {
+    if (!userName || !cleanEmail || !password) {
       return res.status(400).json({
         message: "Please provide name, email, and password",
       });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    const existingUser = await User.findOne({ email: cleanEmail });
     if (existingUser) {
       return res.status(400).json({
         message: "User Already exists",
@@ -24,7 +25,7 @@ export const registerUSer = async (req, res) => {
     const hashPassword = await bcrypt.hash(password, 10);
     const pendingUser = {
       userName: userName.trim(),
-      email: email.toLowerCase().trim(),
+      email: cleanEmail,
       password: hashPassword,
     };
 
@@ -48,28 +49,19 @@ export const registerUSer = async (req, res) => {
       }
     );
 
-    let mailSent = false;
-    try {
-      await sendMail(pendingUser.email, "LearnNest - OTP Verification", {
-        userName: pendingUser.userName,
-        otp,
-      });
-      mailSent = true;
-    } catch (mailErr) {
-      console.warn("SMTP delivery failed or blocked on host:", mailErr.message);
-    }
+    await sendMail(cleanEmail, "LearnNest - OTP Verification", {
+      userName: pendingUser.userName,
+      otp,
+    });
 
     return res.status(200).json({
-      message: mailSent
-        ? "OTP sent to your mail"
-        : `SMTP blocked on server. Use OTP: ${otp}`,
+      message: "OTP sent to your mail",
       activationToken,
-      ...(mailSent ? {} : { otp }),
     });
   } catch (error) {
     console.error("Register error:", error);
     return res.status(500).json({
-      message: error.message || "Registration failed",
+      message: error.message || "Failed to send OTP email",
     });
   }
 };
@@ -90,6 +82,12 @@ export const verifyUser = trycatch(async (req, res) => {
   } catch (err) {
     return res.status(400).json({
       message: "OTP expired or invalid token",
+    });
+  }
+
+  if (!verify) {
+    return res.status(400).json({
+      message: "OTP expired",
     });
   }
 
@@ -115,8 +113,9 @@ export const verifyUser = trycatch(async (req, res) => {
 
 export const loginUser = trycatch(async (req, res) => {
   const { email, password } = req.body;
+  const cleanEmail = email?.toLowerCase().trim();
 
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  const user = await User.findOne({ email: cleanEmail });
   if (!user) {
     return res.status(400).json({
       message: "Email not found",
