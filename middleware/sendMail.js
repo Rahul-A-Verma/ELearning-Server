@@ -1,25 +1,14 @@
-import { createTransport } from "nodemailer";
-
 const sendMail = async (email, subject, data) => {
-  if (!process.env.Gmail || !process.env.Password) {
-    throw new Error("Gmail SMTP credentials are not configured in .env");
+  if (!process.env.BREVO_API_KEY) {
+    throw new Error("BREVO_API_KEY is missing in environment variables");
   }
 
-  const transport = createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    requireTLS: true,
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
-    auth: {
-      user: process.env.Gmail,
-      pass: process.env.Password,
-    },
-  });
-
   const displayName = data.userName || data.UserName || "Learner";
+  const senderEmail = process.env.MAIL_FROM || process.env.Gmail;
+
+  if (!senderEmail) {
+    throw new Error("MAIL_FROM or Gmail sender address is missing in environment variables");
+  }
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -38,12 +27,34 @@ const sendMail = async (email, subject, data) => {
 </body>
 </html>`;
 
-  await transport.sendMail({
-    from: process.env.Gmail,
-    to: email,
-    subject,
-    html,
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
+    },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({
+      sender: {
+        name: "LearnNest",
+        email: senderEmail,
+      },
+      to: [
+        {
+          email,
+          name: displayName,
+        },
+      ],
+      subject,
+      htmlContent: html,
+    }),
   });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Email API error (${response.status}): ${errText}`);
+  }
 };
 
 export default sendMail;
