@@ -1,67 +1,49 @@
 import { createTransport } from "nodemailer";
 
-const sendMail = async(email, subject, data)=>{
+const sendMail = async (email, subject, data) => {
+  if (!process.env.Gmail || !process.env.Password) {
+    throw new Error("Gmail SMTP credentials are not configured");
+  }
+
   const transport = createTransport({
-    host:"smtp.gmail.com",
-    port:465,
-    auth:{
+    host: "smtp.gmail.com",
+    port: 587,
+    secure: false,
+    requireTLS: true,
+    connectionTimeout: 4000,
+    greetingTimeout: 4000,
+    socketTimeout: 5000,
+    auth: {
       user: process.env.Gmail,
-      pass:process.env.Password
-    }
-  })
+      pass: process.env.Password,
+    },
+  });
+
+  const displayName = data.userName || data.UserName || "Learner";
 
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OTP Verification</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-        .container {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-        h1 {
-            color: red;
-        }
-        p {
-            margin-bottom: 20px;
-            color: #666;
-        }
-        .otp {
-            font-size: 36px;
-            color: #68ccee; /* Purple text */
-            margin-bottom: 30px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTP Verification</title>
 </head>
-<body>
-    <div class="container">
-        <h1>OTP Verification</h1>
-           <p>Hello ${data.UserName} your (One-Time Password) for your account verification is.</p>
-        <p class="otp">${data.otp}</p> 
-    </div>
+<body style="font-family: Arial, sans-serif; padding: 20px; background-color: #f4f6f9;">
+  <div style="max-width: 480px; margin: auto; background: #ffffff; padding: 24px; border-radius: 10px; text-align: center;">
+    <h2 style="color: #053474;">OTP Verification</h2>
+    <p>Hello ${displayName}, your One-Time Password (OTP) for LearnNest is:</p>
+    <p style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #094f9f;">${data.otp}</p>
+    <p style="color: #666666; font-size: 13px;">This code is valid for 5 minutes.</p>
+  </div>
 </body>
-</html>
-`;
+</html>`;
+
   await transport.sendMail({
     from: process.env.Gmail,
-    to:email,
+    to: email,
     subject,
-    html
-  })
-}
+    html,
+  });
+};
 
-export default sendMail
+export default sendMail;
